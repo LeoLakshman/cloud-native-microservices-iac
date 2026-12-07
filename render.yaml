@@ -32,4 +32,4 @@ services:
         fromService:
           type: web
           name: ms-orders-dotnet
-          property: hostport
+          envVarKey: RENDER_EXTERNAL_URL
