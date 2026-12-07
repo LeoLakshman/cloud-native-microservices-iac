@@ -48,18 +48,20 @@ def _build_mock_transport(handler):
 
 
 def test_explorer_ui_and_hostport_normalization():
-    cfg = Settings(orders_service_url="ms-orders-dotnet:10000")
+    cfg = Settings(orders_service_url="ms-orders-dotnet:10000", redis_url="")
     assert cfg.orders_service_url == "http://ms-orders-dotnet:10000"
 
     app = create_app(
         cfg,
-        redis_client=FakeAsyncRedis(healthy=True),
         http_client=_build_mock_transport(lambda req: httpx.Response(200, json={"status": "healthy"})),
     )
     with TestClient(app) as client:
         resp = client.get("/")
         assert resp.status_code == 200
         assert "Cloud-Native Polyglot Microservices Gateway" in resp.text
+        h = client.get("/health")
+        assert h.status_code == 200
+        assert h.json()["dependencies"]["redis"] == "up"
 
 
 def test_health_endpoint_healthy_and_degraded():

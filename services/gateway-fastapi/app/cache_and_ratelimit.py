@@ -18,6 +18,34 @@ class RateLimitDecision:
     retry_after_seconds: float
 
 
+class InMemoryAsyncRedis:
+    """Async in-memory Redis-compatible fallback when no external Redis server is configured."""
+
+    def __init__(self) -> None:
+        self._store: dict[str, tuple[str, float | None]] = {}
+
+    async def ping(self) -> bool:
+        return True
+
+    async def get(self, key: str) -> str | None:
+        entry = self._store.get(key)
+        if entry is None:
+            return None
+        value, expires_at = entry
+        if expires_at is not None and time.monotonic() >= expires_at:
+            self._store.pop(key, None)
+            return None
+        return value
+
+    async def set(self, key: str, value: str, ex: int | None = None) -> bool:
+        expires_at = (time.monotonic() + ex) if ex is not None else None
+        self._store[key] = (value, expires_at)
+        return True
+
+    async def aclose(self) -> None:
+        return None
+
+
 class MetricsTracker:
     """In-process telemetry counters exposed via /api/v1/system/metrics."""
 

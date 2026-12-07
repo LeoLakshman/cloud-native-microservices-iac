@@ -12,7 +12,12 @@ import redis.asyncio as aioredis
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse
 
-from app.cache_and_ratelimit import MetricsTracker, RedisCacheManager, TokenBucketRateLimiter
+from app.cache_and_ratelimit import (
+    InMemoryAsyncRedis,
+    MetricsTracker,
+    RedisCacheManager,
+    TokenBucketRateLimiter,
+)
 from app.config import Settings, settings
 
 GATEWAY_EXPLORER_HTML = """<!doctype html>
@@ -155,7 +160,12 @@ def create_app(
         own_redis = redis_client is None
         own_http = http_client is None
 
-        r_client = redis_client or aioredis.from_url(cfg.redis_url, decode_responses=True)
+        if redis_client is not None:
+            r_client = redis_client
+        elif cfg.redis_url.strip():
+            r_client = aioredis.from_url(cfg.redis_url.strip(), decode_responses=True)
+        else:
+            r_client = InMemoryAsyncRedis()
         h_client = http_client or httpx.AsyncClient(timeout=cfg.downstream_timeout_seconds)
 
         app_instance.state.settings = cfg

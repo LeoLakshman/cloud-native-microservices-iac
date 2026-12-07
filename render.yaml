@@ -1,9 +1,4 @@
 services:
-  - type: keyvalue
-    name: ms-redis
-    plan: free
-    ipAllowList: []
-
   - type: web
     name: ms-orders-dotnet
     runtime: docker
@@ -29,11 +24,10 @@ services:
         value: "30"
       - key: RATE_LIMIT_REFILL_PER_SEC
         value: "5.0"
+      - key: DOWNSTREAM_TIMEOUT_SECONDS
+        value: "15.0"
       - key: REDIS_URL
-        fromService:
-          type: keyvalue
-          name: ms-redis
-          property: connectionString
+        value: ""
       - key: ORDERS_SERVICE_URL
         fromService:
           type: web
