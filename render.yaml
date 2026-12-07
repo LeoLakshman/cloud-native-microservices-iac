@@ -1,0 +1,41 @@
+services:
+  - type: keyvalue
+    name: ms-redis
+    plan: free
+    ipAllowList: []
+
+  - type: web
+    name: ms-orders-dotnet
+    runtime: docker
+    plan: free
+    dockerfilePath: ./services/orders-dotnet/Dockerfile
+    dockerContext: ./services/orders-dotnet
+    healthCheckPath: /healthz
+    envVars:
+      - key: SIMULATED_DELAY_MS
+        value: "150"
+
+  - type: web
+    name: ms-gateway-fastapi
+    runtime: docker
+    plan: free
+    dockerfilePath: ./services/gateway-fastapi/Dockerfile
+    dockerContext: ./services/gateway-fastapi
+    healthCheckPath: /health
+    envVars:
+      - key: CACHE_TTL_SECONDS
+        value: "60"
+      - key: RATE_LIMIT_CAPACITY
+        value: "30"
+      - key: RATE_LIMIT_REFILL_PER_SEC
+        value: "5.0"
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: ms-redis
+          property: connectionString
+      - key: ORDERS_SERVICE_URL
+        fromService:
+          type: web
+          name: ms-orders-dotnet
+          property: hostport

@@ -130,6 +130,12 @@ pip install -r requirements-dev.txt
 pytest --cov=app --cov-report=term-missing
 ```
 
+### 4. One-Click Deploy to Render (`render.yaml` Blueprint)
+
+1. Connect this repository on the [Render Dashboard](https://dashboard.render.com/blueprints) and click **New Blueprint Instance**.
+2. Render deploys three free-tier services (`ms-redis`, `ms-orders-dotnet`, and `ms-gateway-fastapi`) wired automatically over Render's private network.
+3. Open the `ms-gateway-fastapi` URL to use the interactive **Gateway & Cache Explorer** (`/`) or Swagger UI (`/docs`) and watch `X-Cache: MISS` (~150ms) drop to `X-Cache: HIT` (<5ms).
+
 ---
 
 ## CI/CD Pipeline Breakdown (`.github/workflows/ci-cd.yml`)
