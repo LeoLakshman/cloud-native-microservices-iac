@@ -1,0 +1,63 @@
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: ms-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - microservices-net
+
+  orders-dotnet:
+    build:
+      context: ./services/orders-dotnet
+      dockerfile: Dockerfile
+    container_name: ms-orders-dotnet
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+      SIMULATED_DELAY_MS: "150"
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 5s
+      start_period: 10s
+      retries: 5
+    networks:
+      - microservices-net
+
+  gateway-fastapi:
+    build:
+      context: ./services/gateway-fastapi
+      dockerfile: Dockerfile
+    container_name: ms-gateway-fastapi
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      ORDERS_SERVICE_URL: http://orders-dotnet:8080
+      CACHE_TTL_SECONDS: "60"
+      RATE_LIMIT_CAPACITY: "30"
+      RATE_LIMIT_REFILL_PER_SEC: "5.0"
+    ports:
+      - "8000:8000"
+    depends_on:
+      redis:
+        condition: service_healthy
+      orders-dotnet:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      start_period: 10s
+      retries: 5
+    networks:
+      - microservices-net
+
+networks:
+  microservices-net:
+    driver: bridge
